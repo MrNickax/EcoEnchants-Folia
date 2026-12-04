@@ -84,7 +84,6 @@ display:
     threshold: 5 # Above this amount, enchantment descriptions will not be shown
     word-wrap: 27 # Number of characters to have on each line
     format: "&8"
-    blank-line-between: true # Leave an empty line between one enchantment and the next while descriptions are shown
 
   require-enchantable: true # If EcoEnchants should not display on non-enchantable items.
 

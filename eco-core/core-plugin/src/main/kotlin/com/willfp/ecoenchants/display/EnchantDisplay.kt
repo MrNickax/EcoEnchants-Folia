@@ -114,28 +114,16 @@ object EnchantDisplay : DisplayModule(plugin, DisplayPriority.HIGH) {
                 )
             }
         } else {
-            // A blank line closes off an enchantment whose description was shown, so the next
-            // name doesn't read as part of that text. Name-only enchantments stay packed together.
-            val spaced = shouldDescribe &&
-                    (plugin.configYml.getBoolOrNull("display.descriptions.blank-line-between") ?: true)
-            var lastDescribed = false
-
             for ((displayable, formattedName) in formattedNames) {
                 val (enchant, level) = displayable
 
-                if (spaced && lastDescribed) {
-                    enchantLore.add(Display.PREFIX)
-                }
-
                 enchantLore.add(Display.PREFIX + formattedName)
-                lastDescribed = false
 
                 // Only the active one explains itself; the rest are listed so a buyer sees them.
                 if (shouldDescribe && displayable.selection != SelectionState.INACTIVE) {
-                    val description = enchant.getFormattedDescription(level, player)
-                        .filter { it.isNotEmpty() }.map { Display.PREFIX + it }
-                    enchantLore.addAll(description)
-                    lastDescribed = description.isNotEmpty()
+                    enchantLore.addAll(
+                        enchant.getFormattedDescription(level, player)
+                        .filter { it.isNotEmpty() }.map { Display.PREFIX + it })
                 }
             }
         }
