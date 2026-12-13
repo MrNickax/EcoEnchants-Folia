@@ -412,15 +412,22 @@ object AnvilSupport : Listener {
      * head, and any other item, stays EcoEnchants' as before.
      */
     private fun isHelmetHeadWithBook(left: ItemStack?, right: ItemStack?): Boolean {
-        if (left == null || left.type != Material.PLAYER_HEAD) {
-            return false
-        }
-
         if (right == null || right.type != Material.ENCHANTED_BOOK) {
             return false
         }
 
-        val modifiers = left.itemMeta?.getAttributeModifiers(EquipmentSlot.HEAD) ?: return false
+        return isHelmetHead(left)
+    }
+
+    /**
+     * Whether [item] is a helmet that a cosmetic turned into a head, see [isHelmetHeadWithBook].
+     */
+    internal fun isHelmetHead(item: ItemStack?): Boolean {
+        if (item == null || item.type != Material.PLAYER_HEAD) {
+            return false
+        }
+
+        val modifiers = item.itemMeta?.getAttributeModifiers(EquipmentSlot.HEAD) ?: return false
 
         return modifiers.entries().any { (attribute, modifier) ->
             attribute == Attribute.ARMOR && modifier.amount > 0

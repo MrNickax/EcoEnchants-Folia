@@ -47,8 +47,7 @@ object BedrockBookApplySupport : Listener {
     // Items taken into custody while a confirmation form is open, keyed by player.
     private class Pending(
         val target: ItemStack,
-        val book: ItemStack,
-        val enchants: Map<Enchantment, Int>
+        val book: ItemStack
     )
 
     private val pending = ConcurrentHashMap<UUID, Pending>()
@@ -84,12 +83,56 @@ object BedrockBookApplySupport : Listener {
             return emptyMap()
         }
 
+        if (AnvilSupport.isHelmetHead(target)) {
+            return helmetHeadEnchants(target, book)
+        }
+
         val existing = target.fast().getEnchants(true).keys
         return book.fast().getEnchants(true).filter { (enchant, _) ->
             EcoEnchants.getByID(enchant.key.key) != null &&     // only custom EcoEnchants
                     enchant !in existing &&                     // not already on the item
                     enchant.wrap().canEnchantItem(target)       // valid target, conflicts, limits
         }
+    }
+
+    /**
+     * The enchantments on [book] that a helmet turned into a head by a cosmetic (ItemAspects) can
+     * receive.
+     *
+     * No enchantment targets a player head, so the head is judged as the helmet it was: each
+     * enchantment is checked against a helmet carrying the head's other enchantments, which keeps
+     * the conflict, type-limit and enchant-limit rules. Vanilla enchantments are offered too, since
+     * the Bedrock client shows no anvil result for a head at all; a vanilla one already on the head
+     * is only offered at a higher level, capped at its maximum.
+     */
+    private fun helmetHeadEnchants(target: ItemStack, book: ItemStack): Map<Enchantment, Int> {
+        val existing = target.fast().getEnchants(true)
+        val applicable = mutableMapOf<Enchantment, Int>()
+
+        for ((enchant, bookLevel) in book.fast().getEnchants(true)) {
+            val custom = EcoEnchants.getByID(enchant.key.key) != null
+            val level = if (custom) bookLevel else bookLevel.coerceAtMost(enchant.maxLevel)
+            val current = existing[enchant] ?: 0
+
+            if (level <= 0 || (custom && current > 0) || current >= level) {
+                continue
+            }
+
+            val probe = ItemStack(Material.DIAMOND_HELMET)
+            val probeMeta = probe.itemMeta ?: continue
+            for ((other, otherLevel) in existing) {
+                if (other != enchant) {
+                    probeMeta.addEnchant(other, otherLevel, true)
+                }
+            }
+            probe.itemMeta = probeMeta
+
+            if (enchant.wrap().canEnchantItem(probe)) {
+                applicable[enchant] = level
+            }
+        }
+
+        return applicable
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
@@ -144,7 +187,7 @@ object BedrockBookApplySupport : Listener {
             val remaining = curBook.amount - 1
             inventory.setItem(1, if (remaining <= 0) null else curBook.clone().apply { amount = remaining })
 
-            pending[player.uniqueId] = Pending(target, bookClone, applicable)
+            pending[player.uniqueId] = Pending(target, bookClone)
 
             player.scheduler.runDelayed(
                 plugin,
@@ -163,10 +206,7 @@ object BedrockBookApplySupport : Listener {
         player.scheduler.run {
             val p = pending.remove(player.uniqueId) ?: return@run
 
-            val existing = p.target.fast().getEnchants(true).keys
-            val valid = p.enchants.filter { (enchant, _) ->
-                enchant !in existing && enchant.wrap().canEnchantItem(p.target)
-            }
+            val valid = applicableEnchants(p.target, p.book)
 
             if (valid.isEmpty()) {
                 // Shouldn't happen, but never eat the items.
