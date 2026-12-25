@@ -137,7 +137,7 @@ enchant-menu:
   list:
     title: "&#2B2723Encantamientos %page%/%max_page%"
     nothing: # Shown when the item takes no more enchantments
-      item: barrier
+      item: enchanting_table
       name: "&#F5495ASin Encantamientos"
       lore:
         - "&#C8C1B6Este objeto no admite más encantamientos."
