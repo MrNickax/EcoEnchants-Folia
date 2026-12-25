@@ -47,7 +47,7 @@ object EnchantGUI {
     private var allEnchantsSorted: List<Enchantment> = emptyList()
 
     internal fun reload() {
-        cachedEnchantmentSlots.invalidateAll()
+        cachedEnchantmentItems.invalidateAll()
         enchantInfoMenus.invalidateAll()
         allEnchantsSorted = EcoEnchants.values().map { it.enchantment }.sortForDisplay()
 
@@ -423,72 +423,73 @@ private class EnchantmentScrollPane : GUIComponent {
     val size = rows * columns
 }
 
-private val cachedEnchantmentSlots = EcoCache.builder<Pair<EcoEnchant, Int>, Slot>()
+private val cachedEnchantmentItems = EcoCache.builder<Pair<EcoEnchant, Int>, ItemStack>()
     .build()
 
 private val EcoEnchant.displayLevel: Int
     get() = if (plugin.configYml.getBool("enchantinfo.item.show-max-level")) this.maximumLevel else 1
 
+private fun EcoEnchant.getInformationSlot(player: Player, level: Int): Slot =
+    slot(this.getInformationItem(player, level))
+
 /**
  * The book describing this enchantment, as every menu shows it.
+ *
+ * Built apart from its slot because an eco slot gives air to a player with no eco menu open, and
+ * [EnchantMenu] is not one.
  */
-internal fun EcoEnchant.getInformationItem(player: Player): ItemStack =
-    this.getInformationSlot(player, this.displayLevel).getItemStack(player)
-
-private fun EcoEnchant.getInformationSlot(player: Player, level: Int): Slot {
-    return cachedEnchantmentSlots.get(this to level) {
-        slot(
-            EnchantedBookBuilder()
-                .addStoredEnchantment(enchantment, level)
-                .addItemFlag(ItemFlag.HIDE_ENCHANTS)
-                .setDisplayName(this.getFormattedName(level))
-                .addLoreLines(this.getFormattedDescription(level, player))
-                .addLoreLines {
-                    plugin.configYml.getStrings("enchantinfo.item.lore")
-                        .map {
-                            it.replace("%max_level%", enchantment.maxLevel.toString())
-                                .replace("%rarity%", this.enchantmentRarity.displayName)
-                                .replace(
-                                    "%targets%",
-                                    this.targets.joinToString(", ") { target -> target.displayName }
-                                )
-                                .replace(
-                                    "%conflicts%",
-                                    if (this.conflictsWithEverything) {
-                                        plugin.langYml.getFormattedString("all-conflicts")
-                                    } else {
-                                        this.conflicts.joinToString(", ") { conflict ->
-                                            conflict.wrap().getFormattedName(0)
-                                        }.ifEmpty { plugin.langYml.getFormattedString("no-conflicts") }
-                                    }
-                                )
-                                .replace(
-                                    "%required%",
-                                    this.required.joinToString(", ") { required ->
-                                        required.wrap().getFormattedName(0)
-                                    }.ifEmpty { plugin.langYml.getFormattedString("no-required") }
-                                )
-                                .replace("%tradeable%", this.isObtainableThroughTrading.parseYesOrNo())
-                                .replace("%discoverable%", this.isObtainableThroughDiscovery.parseYesOrNo())
-                                .replace("%discoverable_chests%", this.isObtainableThrough(DiscoveryType.CHESTS).parseYesOrNo())
-                                .replace("%discoverable_fishing%", this.isObtainableThrough(DiscoveryType.FISHING).parseYesOrNo())
-                                .replace("%discoverable_mob_drops%", this.isObtainableThrough(DiscoveryType.MOB_DROPS).parseYesOrNo())
-                                .replace("%discoverable_raids%", this.isObtainableThrough(DiscoveryType.RAIDS).parseYesOrNo())
-                                .replace("%enchantable%", this.isObtainableThroughEnchanting.parseYesOrNo())
-                        }
-                        .formatEco()
-                        .flatMap {
-                            it.lineWrap(32, true)
-                        }
-                }
-                .build()
-                .fast()
-                .apply {
-                    plugin.getProxy(HideStoredEnchantsProxy::class.java).hideStoredEnchants(this)
-                }
-                .unwrap()
-        )
-    }
+internal fun EcoEnchant.getInformationItem(player: Player, level: Int = this.displayLevel): ItemStack {
+    return cachedEnchantmentItems.get(this to level) {
+        EnchantedBookBuilder()
+            .addStoredEnchantment(enchantment, level)
+            .addItemFlag(ItemFlag.HIDE_ENCHANTS)
+            .setDisplayName(this.getFormattedName(level))
+            .addLoreLines(this.getFormattedDescription(level, player))
+            .addLoreLines {
+                plugin.configYml.getStrings("enchantinfo.item.lore")
+                    .map {
+                        it.replace("%max_level%", enchantment.maxLevel.toString())
+                            .replace("%rarity%", this.enchantmentRarity.displayName)
+                            .replace(
+                                "%targets%",
+                                this.targets.joinToString(", ") { target -> target.displayName }
+                            )
+                            .replace(
+                                "%conflicts%",
+                                if (this.conflictsWithEverything) {
+                                    plugin.langYml.getFormattedString("all-conflicts")
+                                } else {
+                                    this.conflicts.joinToString(", ") { conflict ->
+                                        conflict.wrap().getFormattedName(0)
+                                    }.ifEmpty { plugin.langYml.getFormattedString("no-conflicts") }
+                                }
+                            )
+                            .replace(
+                                "%required%",
+                                this.required.joinToString(", ") { required ->
+                                    required.wrap().getFormattedName(0)
+                                }.ifEmpty { plugin.langYml.getFormattedString("no-required") }
+                            )
+                            .replace("%tradeable%", this.isObtainableThroughTrading.parseYesOrNo())
+                            .replace("%discoverable%", this.isObtainableThroughDiscovery.parseYesOrNo())
+                            .replace("%discoverable_chests%", this.isObtainableThrough(DiscoveryType.CHESTS).parseYesOrNo())
+                            .replace("%discoverable_fishing%", this.isObtainableThrough(DiscoveryType.FISHING).parseYesOrNo())
+                            .replace("%discoverable_mob_drops%", this.isObtainableThrough(DiscoveryType.MOB_DROPS).parseYesOrNo())
+                            .replace("%discoverable_raids%", this.isObtainableThrough(DiscoveryType.RAIDS).parseYesOrNo())
+                            .replace("%enchantable%", this.isObtainableThroughEnchanting.parseYesOrNo())
+                    }
+                    .formatEco()
+                    .flatMap {
+                        it.lineWrap(32, true)
+                    }
+            }
+            .build()
+            .fast()
+            .apply {
+                plugin.getProxy(HideStoredEnchantsProxy::class.java).hideStoredEnchants(this)
+            }
+            .unwrap()
+    }.clone()
 }
 
 fun Boolean.parseYesOrNo(): String =
