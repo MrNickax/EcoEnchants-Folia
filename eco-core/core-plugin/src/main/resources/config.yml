@@ -117,6 +117,48 @@ enchantinfo:
   # Custom GUI slots; see here for a how-to: https://hub.auxilor.io/wiki/eco/pages#custom-gui-slots
   custom-slots: [ ]
 
+# Options for the enchantments menu opened by /enchantinfo and /ecoenchants gui: pick an item from
+# your own inventory, then see every enchantment it can still take.
+enchant-menu:
+  enabled: true # If false, the classic enchant-gui below is used instead
+  filler: black_stained_glass_pane name:"" # The frame
+
+  # The window where the item is chosen
+  select:
+    title: "&#2B2723Encantamientos"
+    info:
+      item: oak_sign
+      name: "&#FFE87AElige un Objeto"
+      lore:
+        - "&#C8C1B6Haz click en un objeto de tu inventario"
+        - "&#C8C1B6para ver sus encantamientos."
+
+  # The window with the enchantments of the chosen item
+  list:
+    title: "&#2B2723Encantamientos %page%/%max_page%"
+    nothing: # Shown when the item takes no more enchantments
+      item: barrier
+      name: "&#F5495ASin Encantamientos"
+      lore:
+        - "&#C8C1B6Este objeto no admite más encantamientos."
+
+  back:
+    item: arrow
+    name: "&#FFE87AAtrás"
+    lore: [ ]
+  previous-page: # Left click for the previous page, right click for the first one
+    item: arrow
+    name: "&#FFE87APágina Anterior"
+    lore: [ ]
+  next-page: # Left click for the next page, right click for the last one
+    item: arrow
+    name: "&#FFE87APágina Siguiente"
+    lore: [ ]
+  close:
+    item: barrier
+    name: "<gradient:#FF5555:#ff0000>✘ Cerrar</gradient>"
+    lore: [ ]
+
 # Options for the enchant GUI.
 enchant-gui:
   rows: 6 # How many rows to have in the GUI

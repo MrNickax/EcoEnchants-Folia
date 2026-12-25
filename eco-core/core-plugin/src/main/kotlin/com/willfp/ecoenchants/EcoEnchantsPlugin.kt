@@ -17,6 +17,7 @@ import com.willfp.ecoenchants.display.EnchantSorter
 import com.willfp.ecoenchants.enchant.EcoEnchantLevel
 import com.willfp.ecoenchants.enchant.EcoEnchants
 import com.willfp.ecoenchants.enchant.EnchantGUI
+import com.willfp.ecoenchants.enchant.EnchantMenu
 import com.willfp.ecoenchants.enchant.LoreConversion
 import com.willfp.ecoenchants.enchant.registration.EnchantmentRegisterer
 import com.willfp.ecoenchants.enchant.registration.ModernEnchantmentRegistererProxy
@@ -104,7 +105,8 @@ class EcoEnchantsPlugin : LibreforgePlugin() {
             AnvilSupport,
             LoreConversion,
             GrindstoneSupport,
-            BedrockBookApplySupport
+            BedrockBookApplySupport,
+            EnchantMenu
         )
     }
 

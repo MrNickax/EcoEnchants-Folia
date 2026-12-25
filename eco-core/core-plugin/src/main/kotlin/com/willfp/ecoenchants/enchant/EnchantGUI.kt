@@ -339,6 +339,11 @@ object EnchantGUI {
     }
 
     fun openGUI(player: Player) {
+        if (plugin.configYml.getBool("enchant-menu.enabled")) {
+            EnchantMenu.open(player)
+            return
+        }
+
         if (plugin.configYml.getBool("enchant-gui.grouped") && groupMenu != null) {
             groupMenu!!.open(player)
         } else {
@@ -409,8 +414,7 @@ private class EnchantmentScrollPane : GUIComponent {
 
         val enchant = enchants.getOrNull(index + size * (page - 1)) ?: return defaultSlot
 
-        val displayLevel = if (plugin.configYml.getBool("enchantinfo.item.show-max-level")) enchant.maximumLevel else 1
-        return enchant.getInformationSlot(player, displayLevel)
+        return enchant.getInformationSlot(player, enchant.displayLevel)
     }
 
     override fun getRows() = plugin.configYml.getInt("enchant-gui.enchant-area.height")
@@ -421,6 +425,15 @@ private class EnchantmentScrollPane : GUIComponent {
 
 private val cachedEnchantmentSlots = EcoCache.builder<Pair<EcoEnchant, Int>, Slot>()
     .build()
+
+private val EcoEnchant.displayLevel: Int
+    get() = if (plugin.configYml.getBool("enchantinfo.item.show-max-level")) this.maximumLevel else 1
+
+/**
+ * The book describing this enchantment, as every menu shows it.
+ */
+internal fun EcoEnchant.getInformationItem(player: Player): ItemStack =
+    this.getInformationSlot(player, this.displayLevel).getItemStack(player)
 
 private fun EcoEnchant.getInformationSlot(player: Player, level: Int): Slot {
     return cachedEnchantmentSlots.get(this to level) {
