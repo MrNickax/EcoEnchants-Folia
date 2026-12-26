@@ -275,6 +275,13 @@ object AnvilSupport : Listener {
         val generation = (latestPreviewGeneration[player.uniqueId] ?: 0) + 1
         latestPreviewGeneration[player.uniqueId] = generation
         renderedPreviewGeneration.remove(player.uniqueId)
+
+        event.view.repairCost = displayedCost(
+            event.view.repairCost,
+            plugin.configYml.getBool("anvil.clamp-repair-cost"),
+            plugin.configYml.getInt("anvil.max-repair-cost")
+        )
+
         val permanenceCurse = EcoEnchants.getByID("permanence_curse")
         val leftItem = event.inventory.getItem(0)
         val rightItem = event.inventory.getItem(1)

@@ -23,3 +23,13 @@ internal fun mergeCost(baseCost: Int, price: Int): Int {
     val total = baseCost.toLong() + price
     return if (total == 0L) price else total.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
 }
+
+/**
+ * The cost to show for an anvil that is not charging a merge of ours, or not yet.
+ *
+ * Vanilla sends its own uncapped price before the merge is priced a tick later, and leaves it there
+ * when the merge is refused. The client writes "Too Expensive!" for any cost of 40 or more, result or
+ * not, so that price is held to [maxCost] as well.
+ */
+internal fun displayedCost(cost: Int, clamp: Boolean, maxCost: Int): Int =
+    if (clamp && maxCost > 0) cost.coerceAtMost(maxCost) else cost
