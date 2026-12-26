@@ -353,12 +353,7 @@ object AnvilSupport : Listener {
                 return@run
             }
 
-            var cost = baseRepairCost + price
-
-            // Unbelievably specific edge case
-            if (baseRepairCost == -price) {
-                cost = price
-            }
+            val cost = mergeCost(baseRepairCost, price)
 
             // Cost could be less than zero at times, so I include that here.
             if (cost <= 0) {
@@ -376,8 +371,7 @@ object AnvilSupport : Listener {
             }
 
             if (plugin.configYml.getBool("anvil.use-rework-penalty")) {
-                val repairCost = outItem.fast().repairCost
-                outItem.fast().repairCost = (repairCost + 1) * 2 - 1
+                outItem.fast().repairCost = increasedRepairCost(outItem.fast().repairCost)
             }
 
             val clampRepairCost = plugin.configYml.getBool("anvil.clamp-repair-cost")
