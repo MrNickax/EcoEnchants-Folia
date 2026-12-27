@@ -292,6 +292,21 @@ object AnvilSupport : Listener {
     }
 
     /**
+     * Holds what is about to be charged: the server takes the price the anvil has when the result is
+     * taken, and another plugin may have raised it since it was shown.
+     */
+    @Suppress("UnstableApiUsage")
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    fun onAnvilTake(event: InventoryClickEvent) {
+        val view = event.view as? AnvilView ?: return
+        val held = shownCost(view.repairCost)
+
+        if (held != view.repairCost) {
+            view.repairCost = held
+        }
+    }
+
+    /**
      * [cost] as the configuration lets it be shown and charged, see [displayedCost].
      */
     internal fun shownCost(cost: Int): Int = displayedCost(
