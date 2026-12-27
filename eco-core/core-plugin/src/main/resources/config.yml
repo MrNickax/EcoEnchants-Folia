@@ -29,8 +29,8 @@ anvil:
   vanilla-costs: false # If true, uses only vanilla XP costs (ignores cost-exponent). Custom enchants still work.
   cost-exponent: 0.95 # The exponent for each enchant level to prevent constant "Too Expensive!" problems
   enchant-limit: -1 # The limit for the amount of enchantments on an item (-1 to disable)
-  use-rework-penalty: true # If the rework penalty should be applied
-  max-repair-cost: 39 # Override the maximum repair cost (-1 to make it infinite). The client shows "Too Expensive!" from 40 up, whatever the server allows. When clamp-repair-cost is false, exceeding this cost will block the enchantment.
+  use-rework-penalty: false # If every anvil use should make the next one dearer. When false, penalties from earlier uses are removed from items
+  max-repair-cost: 39 # Override the maximum repair cost (-1 to make it infinite). The client shows "Too Expensive!" from 40 up, whatever the server allows, so a clamped cost never passes 39. When clamp-repair-cost is false, exceeding this cost will block the enchantment.
   clamp-repair-cost: true # If the repair cost should be clamped to the maximum repair cost
 
 # Options for how enchantments are displayed on items

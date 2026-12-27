@@ -24,6 +24,7 @@ import com.willfp.ecoenchants.enchant.registration.ModernEnchantmentRegistererPr
 import com.willfp.ecoenchants.integrations.EnchantRegistrations
 import com.willfp.ecoenchants.integrations.plugins.CMIIntegration
 import com.willfp.ecoenchants.integrations.plugins.EssentialsIntegration
+import com.willfp.ecoenchants.mechanics.AnvilPriceGuard
 import com.willfp.ecoenchants.mechanics.AnvilSupport
 import com.willfp.ecoenchants.mechanics.BedrockBookApplySupport
 import com.willfp.ecoenchants.mechanics.EnchantingTableSupport
@@ -42,6 +43,7 @@ import com.willfp.libreforge.loader.configs.ConfigCategory
 import com.willfp.libreforge.registerHolderPlaceholderProvider
 import com.willfp.libreforge.registerHolderProvider
 import com.willfp.libreforge.registerSpecificRefreshFunction
+import org.bukkit.Bukkit
 import org.bukkit.entity.LivingEntity
 import org.bukkit.event.Listener
 
@@ -55,6 +57,8 @@ class EcoEnchantsPlugin : LibreforgePlugin() {
     val vanillaEnchantsYml = VanillaEnchantsYml(this)
     var isLoaded = false
         private set
+
+    private var stopAnvilGuard: (() -> Unit)? = null
 
     val enchantmentRegisterer: EnchantmentRegisterer = this.getProxy(ModernEnchantmentRegistererProxy::class.java)
 
@@ -88,6 +92,30 @@ class EcoEnchantsPlugin : LibreforgePlugin() {
         isLoaded = true
 
         plugin.getProxy(ModernEnchantmentRegistererProxy::class.java).replaceRegistry()
+
+        guardAnvilPrice()
+    }
+
+    override fun handleDisable() {
+        stopAnvilGuard?.invoke()
+        stopAnvilGuard = null
+    }
+
+    /**
+     * Watches the anvil's packets when PacketEvents, an optional plugin, is there to do it.
+     */
+    private fun guardAnvilPrice() {
+        if (stopAnvilGuard != null || !Bukkit.getPluginManager().isPluginEnabled("packetevents")) {
+            return
+        }
+
+        try {
+            stopAnvilGuard = AnvilPriceGuard.register()
+        } catch (e: Exception) {
+            logger.warning("Could not watch the anvil's packets, only its events hold the price: $e")
+        } catch (e: LinkageError) {
+            logger.warning("Could not watch the anvil's packets, only its events hold the price: $e")
+        }
     }
 
     override fun handleReload() {

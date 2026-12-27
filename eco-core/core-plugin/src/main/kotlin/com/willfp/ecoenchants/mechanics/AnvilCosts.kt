@@ -29,7 +29,14 @@ internal fun mergeCost(baseCost: Int, price: Int): Int {
  *
  * Vanilla sends its own uncapped price before the merge is priced a tick later, and leaves it there
  * when the merge is refused. The client writes "Too Expensive!" for any cost of 40 or more, result or
- * not, so that price is held to [maxCost] as well.
+ * not, so that price is held to [maxCost] as well, and never passes [HIGHEST_SHOWN_COST].
  */
 internal fun displayedCost(cost: Int, clamp: Boolean, maxCost: Int): Int =
-    if (clamp && maxCost > 0) cost.coerceAtMost(maxCost) else cost
+    if (clamp && maxCost > 0) cost.coerceAtMost(maxCost.coerceAtMost(HIGHEST_SHOWN_COST)) else cost
+
+/**
+ * The most levels a client shows as a price. From forty on it writes "Too Expensive!", whatever the
+ * server allows.
+ */
+internal const val HIGHEST_SHOWN_COST = 39
+

@@ -13,6 +13,7 @@ softdepend:
   - CMI
   - EssentialsX
   - floodgate
+  - packetevents
 
 commands:
   ecoenchants:

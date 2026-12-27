@@ -49,6 +49,12 @@ class AnvilCostsTest {
     }
 
     @Test
+    fun `displayed cost never reaches what the client calls too expensive, whatever the maximum`() {
+        assertEquals(39, displayedCost(4095, true, 60))
+        assertEquals(20, displayedCost(4095, true, 20))
+    }
+
+    @Test
     fun `displayed cost is vanilla's without a clamp or a maximum`() {
         assertEquals(4095, displayedCost(4095, false, 39))
         assertEquals(4095, displayedCost(4095, true, -1))

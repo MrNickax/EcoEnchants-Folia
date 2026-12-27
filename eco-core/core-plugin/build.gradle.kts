@@ -13,6 +13,9 @@ dependencies {
     // Bedrock support: used only to detect Bedrock players and send native confirmation forms.
     compileOnly("org.geysermc.floodgate:api:2.2.4-SNAPSHOT")
 
+    // Optional: holds the anvil's price as it leaves the server.
+    compileOnly("com.github.retrooper:packetevents-spigot:2.14.0")
+
     testImplementation(kotlin("test"))
     testImplementation(platform("org.junit:junit-bom:5.13.4"))
     testImplementation("org.junit.jupiter:junit-jupiter")

@@ -16,13 +16,17 @@ import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
 import org.bukkit.event.inventory.InventoryClickEvent
 import org.bukkit.event.inventory.InventoryCloseEvent
+import org.bukkit.event.inventory.InventoryOpenEvent
 import org.bukkit.event.inventory.PrepareAnvilEvent
 import org.bukkit.event.player.PlayerQuitEvent
 import org.bukkit.inventory.AnvilInventory
 import org.bukkit.inventory.EquipmentSlot
+import org.bukkit.inventory.Inventory
 import org.bukkit.inventory.ItemStack
 import org.bukkit.inventory.meta.Damageable
 import org.bukkit.inventory.meta.EnchantmentStorageMeta
+import org.bukkit.inventory.meta.Repairable
+import org.bukkit.inventory.view.AnvilView
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.abs
@@ -254,6 +258,69 @@ object AnvilSupport : Listener {
         inventory.setItem(2, null)
     }
 
+    /**
+     * Prepares an anvil before the client sees it.
+     *
+     * The client prices the work itself as soon as an input changes, with the penalty its own copy of
+     * the item carries, and only later gets the server's price. So without a rework penalty, whoever
+     * opens an anvil has the penalties of earlier works taken off everything they carry.
+     */
+    @Suppress("UnstableApiUsage")
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    fun onAnvilOpen(event: InventoryOpenEvent) {
+        val view = event.view as? AnvilView ?: return
+
+        if (plugin.configYml.getBool("anvil.clamp-repair-cost")) {
+            view.maximumRepairCost = Int.MAX_VALUE
+        }
+
+        if (!plugin.configYml.getBool("anvil.use-rework-penalty")) {
+            val carried = view.player.inventory
+            for (slot in 0 until carried.size) {
+                clearReworkPenalty(carried, slot)
+            }
+        }
+    }
+
+    /**
+     * Holds the price once more after every other plugin has had its say.
+     */
+    @Suppress("UnstableApiUsage")
+    @EventHandler(priority = EventPriority.MONITOR)
+    fun onAnvilPriced(event: PrepareAnvilEvent) {
+        event.view.repairCost = shownCost(event.view.repairCost)
+    }
+
+    /**
+     * [cost] as the configuration lets it be shown and charged, see [displayedCost].
+     */
+    internal fun shownCost(cost: Int): Int = displayedCost(
+        cost,
+        plugin.configYml.getBool("anvil.clamp-repair-cost"),
+        plugin.configYml.getInt("anvil.max-repair-cost")
+    )
+
+    /**
+     * Takes the penalty of earlier works off the item in [slot].
+     *
+     * @return whether the slot was rewritten; in an anvil's input, vanilla has then already recomputed
+     * its result and fired a fresh [PrepareAnvilEvent] for it.
+     */
+    private fun clearReworkPenalty(inventory: Inventory, slot: Int): Boolean {
+        val item = inventory.getItem(slot) ?: return false
+        val meta = item.itemMeta as? Repairable ?: return false
+
+        if (meta.repairCost <= 0) {
+            return false
+        }
+
+        meta.repairCost = 0
+        item.itemMeta = meta
+        inventory.setItem(slot, item)
+
+        return true
+    }
+
     @EventHandler
     fun onAnvilClose(event: InventoryCloseEvent) {
         val player = event.player as? Player ?: return
@@ -276,11 +343,7 @@ object AnvilSupport : Listener {
         latestPreviewGeneration[player.uniqueId] = generation
         renderedPreviewGeneration.remove(player.uniqueId)
 
-        event.view.repairCost = displayedCost(
-            event.view.repairCost,
-            plugin.configYml.getBool("anvil.clamp-repair-cost"),
-            plugin.configYml.getInt("anvil.max-repair-cost")
-        )
+        event.view.repairCost = shownCost(event.view.repairCost)
 
         val permanenceCurse = EcoEnchants.getByID("permanence_curse")
         val leftItem = event.inventory.getItem(0)
@@ -325,6 +388,13 @@ object AnvilSupport : Listener {
             // PrepareAnvilEvent whose generation takes over from this one. `or` on purpose:
             // both slots get rewritten in the same pass.
             if (storeLegacyEnchants(event.inventory, 0) or storeLegacyEnchants(event.inventory, 1)) {
+                return@run
+            }
+
+            // Same for an item that reached the anvil after it was opened.
+            if (!plugin.configYml.getBool("anvil.use-rework-penalty") &&
+                (clearReworkPenalty(event.inventory, 0) or clearReworkPenalty(event.inventory, 1))
+            ) {
                 return@run
             }
 
@@ -388,8 +458,8 @@ object AnvilSupport : Listener {
                 return@run
             }
 
-            event.view.maximumRepairCost = maxRepairCost
-            event.view.repairCost = if (clampRepairCost) cost.coerceAtMost(maxRepairCost) else cost
+            event.view.maximumRepairCost = if (clampRepairCost) Int.MAX_VALUE else maxRepairCost
+            event.view.repairCost = shownCost(cost)
 
             if (!clampRepairCost && maxRepairCost > 0 && cost >= maxRepairCost) {
                 return@run
