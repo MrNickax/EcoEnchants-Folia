@@ -157,9 +157,8 @@ object ActiveEnchants {
     /**
      * Get [enchantment]'s name as written in its config, without any formatting.
      *
-     * Paper's own [Enchantment.description] is a bare translation key for EcoEnchants
-     * enchantments, since their lore is drawn by EcoEnchants rather than the client, so a menu
-     * that shows it reads `enchantment.minecraft.<id>`.
+     * Unlike Paper's own [Enchantment.description], which is fixed when the enchantment is first
+     * registered, this follows a config reload.
      */
     @JvmStatic
     fun displayName(enchantment: Enchantment): String {
